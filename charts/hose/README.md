@@ -58,9 +58,9 @@ helm install hose charts/hose \
 | `httpRoute.gateway.namespace`   | string | `envoy`        | Namespace of the Gateway                                                             |
 
 All hosts must be covered by the Gateway's wildcard certificate (routes attach to its `https` listener).
-With `httpRoute.enabled` a BackendTrafficPolicy removes the request timeout and sets a 24h idle timeout (long-lived streams)
-and the gRPC Service port is marked `kubernetes.io/h2c`. The gRPC Service stays a LoadBalancer (`service.grpcType`) with the
-external-dns hostname annotation from `httpRoute.grpcHostname`.
+With `httpRoute.enabled` a BackendTrafficPolicy removes the request timeout and sets a 24h idle timeout (long-lived streams).
+The gRPC Service port is always marked `kubernetes.io/h2c`. The gRPC Service stays a LoadBalancer by default
+(`service.grpcType`) and keeps the external-dns hostname annotation whenever `httpRoute.grpcHostname` is set.
 
 ### Persistence
 
