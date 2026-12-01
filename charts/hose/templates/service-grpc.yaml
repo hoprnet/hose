@@ -4,7 +4,7 @@ metadata:
   name: {{ include "hose.fullname" . }}-grpc
   labels:
     {{- include "hose.labels" . | nindent 4 }}
-  {{- if and .Values.httpRoute.grpcHostname (not .Values.httpRoute.enabled) }}
+  {{- if .Values.httpRoute.grpcHostname }}
   annotations:
     external-dns.alpha.kubernetes.io/hostname: {{ .Values.httpRoute.grpcHostname }}
   {{- end }}

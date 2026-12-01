@@ -46,23 +46,21 @@ helm install hose charts/hose \
 
 ### Networking
 
-| Key                             | Type   | Default         | Description                                                                                                |
-| ------------------------------- | ------ | --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `service.type`                  | string | `ClusterIP`     | Service type for web                                                                                       |
-| `service.grpcType`              | string | `LoadBalancer`  | Service type for ingestor                                                                                  |
-| `httpRoute.enabled`             | bool   | `false`         | Expose the web UI (HTTPRoute) and the ingestor (GRPCRoute) through the Envoy Gateway                       |
-| `httpRoute.hostname`            | string | `""`            | Host of the web UI and REST API (required when enabled)                                                    |
-| `httpRoute.additionalHostnames` | list   | `[]`            | Extra hosts of the web route                                                                               |
-| `httpRoute.grpcHostname`        | string | `""`            | Host of the OTLP gRPC ingestor (required when enabled)                                                     |
-| `httpRoute.gateway.name`        | string | `internal`      | Gateway to attach to (`internal` = VPC only, `external` = public)                                          |
-| `httpRoute.gateway.namespace`   | string | `envoy`         | Namespace of the Gateway                                                                                   |
-| `httpRoute.wildcardDomain`      | string | `""`            | Domain of the Gateway wildcard certificate; other hosts get their own Certificate and ListenerSet listener |
-| `httpRoute.certificate.issuer`  | string | `gcp-issuer`    | Issuer for the certificates of hosts outside the wildcard                                                  |
-| `httpRoute.certificate.kind`    | string | `ClusterIssuer` | Issuer kind                                                                                                |
+| Key                             | Type   | Default        | Description                                                                          |
+| ------------------------------- | ------ | -------------- | ------------------------------------------------------------------------------------ |
+| `service.type`                  | string | `ClusterIP`    | Service type for web                                                                 |
+| `service.grpcType`              | string | `LoadBalancer` | Service type for ingestor                                                            |
+| `httpRoute.enabled`             | bool   | `false`        | Expose the web UI (HTTPRoute) and the ingestor (GRPCRoute) through the Envoy Gateway |
+| `httpRoute.hostname`            | string | `""`           | Host of the web UI and REST API (required when enabled)                              |
+| `httpRoute.additionalHostnames` | list   | `[]`           | Extra hosts of the web route                                                         |
+| `httpRoute.grpcHostname`        | string | `""`           | Host of the OTLP gRPC ingestor (required when enabled)                               |
+| `httpRoute.gateway.name`        | string | `internal`     | Gateway to attach to (`internal` = VPC only, `external` = public)                    |
+| `httpRoute.gateway.namespace`   | string | `envoy`        | Namespace of the Gateway                                                             |
 
-With `httpRoute.enabled` a BackendTrafficPolicy removes the request timeout and sets a 24h idle timeout (long-lived streams),
-the gRPC Service port is marked `kubernetes.io/h2c`, and the external-dns annotation of the gRPC Service is dropped (the routes'
-hostnames are used). Set `service.grpcType=ClusterIP` if the ingestor is only reached through the Gateway.
+All hosts must be covered by the Gateway's wildcard certificate (routes attach to its `https` listener).
+With `httpRoute.enabled` a BackendTrafficPolicy removes the request timeout and sets a 24h idle timeout (long-lived streams)
+and the gRPC Service port is marked `kubernetes.io/h2c`. The gRPC Service stays a LoadBalancer (`service.grpcType`) with the
+external-dns hostname annotation from `httpRoute.grpcHostname`.
 
 ### Persistence
 

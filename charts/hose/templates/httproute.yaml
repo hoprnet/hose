@@ -4,61 +4,7 @@
 {{- $grpcHost := required "httpRoute.grpcHostname is required" .Values.httpRoute.grpcHostname -}}
 {{- $webHosts := prepend .Values.httpRoute.additionalHostnames $hostName | uniq -}}
 {{- $grpcHosts := list $grpcHost -}}
-{{- $hosts := concat $webHosts $grpcHosts | uniq -}}
 {{- $gw := .Values.httpRoute.gateway -}}
-{{- $wildcard := .Values.httpRoute.wildcardDomain -}}
-{{- /* Hosts under the Gateway's wildcard certificate (one label + wildcardDomain) attach to its https listener; the others get their own certificate and ListenerSet listener */ -}}
-{{- $own := list -}}
-{{- range $hosts -}}
-{{- if not (and $wildcard (regexMatch (printf "^[^.]+\\.%s$" (quote $wildcard | trimAll "\"" | replace "." "\\.")) .)) -}}
-{{- $own = append $own . -}}
-{{- end -}}
-{{- end -}}
-{{- range $i, $host := $own }}
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: {{ $fullName }}-{{ $i }}
-  labels:
-    {{- include "hose.labels" $ | nindent 4 }}
-spec:
-  secretName: {{ $host | replace "." "-" | trunc 60 }}-tls
-  dnsNames:
-    - {{ $host }}
-  issuerRef:
-    name: {{ $.Values.httpRoute.certificate.issuer }}
-    kind: {{ $.Values.httpRoute.certificate.kind }}
----
-{{- end }}
-{{- if $own }}
-apiVersion: gateway.networking.k8s.io/v1
-kind: ListenerSet
-metadata:
-  name: {{ $fullName }}
-  labels:
-    {{- include "hose.labels" . | nindent 4 }}
-spec:
-  parentRef:
-    group: gateway.networking.k8s.io
-    kind: Gateway
-    name: {{ $gw.name }}
-    namespace: {{ $gw.namespace }}
-  listeners:
-    {{- range $i, $host := $own }}
-    - name: https-{{ $i }}
-      protocol: HTTPS
-      port: 443
-      hostname: {{ $host }}
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - name: {{ $host | replace "." "-" | trunc 60 }}-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
-    {{- end }}
----
-{{- end }}
 {{- range $route := list (dict "suffix" "web" "kind" "HTTPRoute" "hosts" $webHosts "port" (include "hose.port" .Values.config.httpListen | int) "service" (printf "%s-web" $fullName)) (dict "suffix" "grpc" "kind" "GRPCRoute" "hosts" $grpcHosts "port" (include "hose.port" .Values.config.grpcListen | int) "service" (printf "%s-grpc" $fullName)) }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: {{ $route.kind }}
@@ -68,21 +14,9 @@ metadata:
     {{- include "hose.labels" $ | nindent 4 }}
 spec:
   parentRefs:
-    {{- $wildcardHosts := 0 }}
-    {{- range $route.hosts }}{{ if not (has . $own) }}{{ $wildcardHosts = add1 $wildcardHosts }}{{ end }}{{ end }}
-    {{- if $wildcardHosts }}
     - name: {{ $gw.name }}
       namespace: {{ $gw.namespace }}
       sectionName: https
-    {{- end }}
-    {{- range $i, $host := $own }}
-    {{- if has $host $route.hosts }}
-    - group: gateway.networking.k8s.io
-      kind: ListenerSet
-      name: {{ $fullName }}
-      sectionName: https-{{ $i }}
-    {{- end }}
-    {{- end }}
   hostnames:
     {{- range $route.hosts }}
     - {{ . }}

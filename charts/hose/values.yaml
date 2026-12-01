@@ -29,21 +29,14 @@ httpRoute:
   enabled: false
   ## Host of the web UI and REST API (HTTPRoute)
   hostname: ""
-  ## Extra DNS names served by the web route. Hosts that are not <label>.<wildcardDomain> get their own
-  ## certificate and a ListenerSet listener; external-dns reads the routes' hostnames.
+  ## Extra DNS names served by the web route; all hosts must be covered by the Gateway's wildcard certificate
   additionalHostnames: []
-  ## Host of the OTLP gRPC ingestor (GRPCRoute, h2c to the backend); also needs a certificate if outside the wildcard
+  ## Host of the OTLP gRPC ingestor (GRPCRoute, h2c to the backend)
   grpcHostname: ""
   ## Gateway to attach to (envoy namespace: internal = VPC only, external = public)
   gateway:
     name: internal
     namespace: envoy
-  ## Domain of the Gateway's wildcard certificate, e.g. prod.hoprnet.link
-  wildcardDomain: ""
-  ## Issuer of the certificates of the hosts outside the wildcard
-  certificate:
-    issuer: gcp-issuer
-    kind: ClusterIssuer
 persistence:
   enabled: true
   size: 1Gi
