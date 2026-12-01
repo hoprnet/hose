@@ -24,20 +24,26 @@ podLabels: {}
 service:
   type: ClusterIP
   grpcType: LoadBalancer
-ingress:
+## Exposure through the Envoy Gateway (Gateway API); replaces the former nginx Ingress.
+httpRoute:
   enabled: false
-  className: ""
-  annotations: {}
-  grpcHostname: "hose-ingestor.local"
-  hosts:
-    - host: hose.local
-      paths:
-        - path: /
-          pathType: Prefix
-  tls: []
-  #  - secretName: hose-tls
-  #    hosts:
-  #      - hose.local
+  ## Host of the web UI and REST API (HTTPRoute)
+  hostname: ""
+  ## Extra DNS names served by the web route. Hosts that are not <label>.<wildcardDomain> get their own
+  ## certificate and a ListenerSet listener; external-dns reads the routes' hostnames.
+  additionalHostnames: []
+  ## Host of the OTLP gRPC ingestor (GRPCRoute, h2c to the backend); also needs a certificate if outside the wildcard
+  grpcHostname: ""
+  ## Gateway to attach to (envoy namespace: internal = VPC only, external = public)
+  gateway:
+    name: internal
+    namespace: envoy
+  ## Domain of the Gateway's wildcard certificate, e.g. prod.hoprnet.link
+  wildcardDomain: ""
+  ## Issuer of the certificates of the hosts outside the wildcard
+  certificate:
+    issuer: gcp-issuer
+    kind: ClusterIssuer
 persistence:
   enabled: true
   size: 1Gi
@@ -109,13 +115,7 @@ networkPolicy:
     podSelector:
       app.kubernetes.io/component: opentelemetry-collector
       app.kubernetes.io/instance: opentelemetry.opentelemetry-kube-stack-hoprnet
-  # Ingress allowed towards the "web" port (the chart's own http Ingress, ingress.yaml) -
-  # set to null/{} to drop the rule if something other than nginx-internal fronts it.
-  ingressWeb:
-    namespace: ingress-nginx
-    podSelector:
-      app.kubernetes.io/instance: nginx-internal
-      app.kubernetes.io/component: controller
+  # Envoy proxy pods of httpRoute.gateway are allowed towards the web and gRPC ports when httpRoute.enabled.
   # Ingress allowed towards the gRPC port when service.grpcType is LoadBalancer.
   # Each entry is a NetworkPolicy ipBlock: a `cidr` plus an optional `except` list.
   # Set to an empty list to drop the rule entirely.
