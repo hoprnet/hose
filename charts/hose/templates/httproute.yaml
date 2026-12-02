@@ -1,54 +1,44 @@
 {{- if .Values.httpRoute.enabled -}}
 {{- $fullName := include "hose.fullname" . -}}
-{{- $hostName := required "httpRoute.hostname is required" .Values.httpRoute.hostname -}}
-{{- $grpcHost := required "service.grpcHostname is required" .Values.service.grpcHostname -}}
-{{- $webHosts := list $hostName -}}
-{{- $grpcHosts := list $grpcHost -}}
 {{- $gw := .Values.httpRoute.gateway -}}
-{{- $routes := list
-      (dict
-        "suffix" "web"
-        "kind" "HTTPRoute"
-        "hosts" $webHosts
-        "port" (include "hose.port" .Values.config.httpListen | int)
-        "service" (printf "%s-web" $fullName))
-      (dict
-        "suffix" "grpc"
-        "kind" "GRPCRoute"
-        "hosts" $grpcHosts
-        "port" (include "hose.port" .Values.config.grpcListen | int)
-        "service" (printf "%s-grpc" $fullName))
--}}
-{{- range $route := $routes }}
 apiVersion: gateway.networking.k8s.io/v1
-kind: {{ $route.kind }}
+kind: HTTPRoute
 metadata:
-  name: {{ $fullName }}-{{ $route.suffix }}
+  name: {{ $fullName }}-web
   labels:
-    {{- include "hose.labels" $ | nindent 4 }}
+    {{- include "hose.labels" . | nindent 4 }}
 spec:
   parentRefs:
     - name: {{ $gw.name }}
       namespace: {{ $gw.namespace }}
       sectionName: https
   hostnames:
-    {{- range $route.hosts }}
-    - {{ . }}
-    {{- end }}
+    - {{ required "httpRoute.hostname is required" .Values.httpRoute.hostname }}
   rules:
-    {{- if eq $route.kind "HTTPRoute" }}
     - timeouts:
         request: 0s
       backendRefs:
-        - name: {{ $route.service }}
-          port: {{ $route.port }}
-    {{- else }}
-    - backendRefs:
-        - name: {{ $route.service }}
-          port: {{ $route.port }}
-    {{- end }}
+        - name: {{ $fullName }}-web
+          port: {{ include "hose.port" .Values.config.httpListen | int }}
 ---
-{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: {{ $fullName }}-grpc
+  labels:
+    {{- include "hose.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ $gw.name }}
+      namespace: {{ $gw.namespace }}
+      sectionName: https
+  hostnames:
+    - {{ required "service.grpcHostname is required" .Values.service.grpcHostname }}
+  rules:
+    - backendRefs:
+        - name: {{ $fullName }}-grpc
+          port: {{ include "hose.port" .Values.config.grpcListen | int }}
+---
 # Streaming: no request timeout and a 24h idle timeout (replaces the nginx proxy-read/send-timeout 86400 and proxy-buffering off)
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
