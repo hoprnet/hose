@@ -7,8 +7,10 @@ on:
       - reopened
       - ready_for_review
       - labeled
+permissions:
+  contents: read
 concurrency:
-  group: ${{ github.event.pull_request.head.ref || github.ref_name }}-pr
+  group: ${{ github.event.pull_request.number || github.ref }}-pr
   cancel-in-progress: true
 jobs:
   lint:
@@ -16,11 +18,11 @@ jobs:
     runs-on: depot-ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 from 19.03.2026
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2 from 19.03.2026
       - name: Install Nix
-        uses: cachix/install-nix-action@96951a368ba55167b55f1c916f7d416bac6505fe # v31.10.3
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - name: Setup cachix cache
-        uses: cachix/cachix-action@1eb2ef646ac0255473d23a5907ad7b04ce94065c # v17 from 19.03.2026
+        uses: cachix/cachix-action@ae1cbf444b9889291590b7d87f4b676406df16aa # v17 from 19.03.2026
         env:
           USER: runner
         with:
@@ -31,14 +33,15 @@ jobs:
         run: nix develop -c cargo clippy -- -D warnings
   test:
     name: Test
+    needs: [lint]
     runs-on: depot-ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 from 19.03.2026
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2 from 19.03.2026
       - name: Install Nix
-        uses: cachix/install-nix-action@96951a368ba55167b55f1c916f7d416bac6505fe # v31.10.3
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - name: Setup cachix cache
-        uses: cachix/cachix-action@1eb2ef646ac0255473d23a5907ad7b04ce94065c # v17 from 19.03.2026
+        uses: cachix/cachix-action@ae1cbf444b9889291590b7d87f4b676406df16aa # v17 from 19.03.2026
         env:
           USER: runner
         with:
@@ -47,14 +50,16 @@ jobs:
         run: nix develop -c cargo test
   build-docker:
     name: Docker
-    uses: hoprnet/hopr-workflows/.github/workflows/build-docker.yaml@fa71078959cf9f892185e8df16551720693a2cd1 # 0.9.3
+    needs: [lint, test]
+    uses: hoprnet/hopr-workflows/.github/workflows/build-docker.yaml@f15435652c572ad5688af679f0e2b153c98c9773 # build-docker-v4.0.1
     permissions:
       contents: read
       pull-requests: write
       id-token: write
     with:
-      source_branch: ${{ github.event.pull_request.head.ref || github.ref }}
+      repo_sha: ${{ github.event.pull_request.head.sha || github.sha }}
       version_type: commit
+      concurrency_group_suffix: ${{ github.event.pull_request.number || github.ref_name }}
       build_matrix: |-
         [
           {
@@ -69,3 +74,21 @@ jobs:
       fail_on_scan_vulnerabilities: ${{ vars.FAIL_ON_SCAN_VULNERABILITIES }}
     secrets:
       cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+  # Single aggregate merge gate: green only if every other job succeeded.
+  # Mark THIS one required check in the branch ruleset, so adding, renaming
+  # or removing a job never needs a ruleset change. `if: always()` runs it
+  # even when a dependency fails; alls-green then fails on any non-success.
+  merge-gate:
+    name: Merge gate
+    if: always()
+    needs:
+      - lint
+      - test
+      - build-docker
+    runs-on: depot-ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: All jobs pass
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
