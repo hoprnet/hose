@@ -1,7 +1,7 @@
 {{- if .Values.httpRoute.enabled -}}
 {{- $fullName := include "hose.fullname" . -}}
 {{- $hostName := required "httpRoute.hostname is required" .Values.httpRoute.hostname -}}
-{{- $grpcHost := required "httpRoute.grpcHostname is required" .Values.httpRoute.grpcHostname -}}
+{{- $grpcHost := required "service.grpcHostname is required" .Values.service.grpcHostname -}}
 {{- $webHosts := list $hostName -}}
 {{- $grpcHosts := list $grpcHost -}}
 {{- $gw := .Values.httpRoute.gateway -}}

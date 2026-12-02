@@ -19,9 +19,9 @@ HOPR Session Explorer (hose) has been deployed.
 
 2. Send OTLP telemetry (gRPC) to:
 {{- if .Values.httpRoute.enabled }}
-  Ingestor Endpoint: {{ .Values.httpRoute.grpcHostname }}:443 (TLS, via the Gateway)
-{{- else if .Values.httpRoute.grpcHostname }}
-  Ingestor Endpoint: {{ .Values.httpRoute.grpcHostname }}:{{ include "hose.port" .Values.config.grpcListen | int }}
+  Ingestor Endpoint: {{ .Values.service.grpcHostname }}:443 (TLS, via the Gateway)
+{{- else if .Values.service.grpcHostname }}
+  Ingestor Endpoint: {{ .Values.service.grpcHostname }}:{{ include "hose.port" .Values.config.grpcListen | int }}
 {{- else }}
   kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ include "hose.fullname" . }}-grpc {{ include "hose.port" .Values.config.grpcListen | int }}
 {{- end }}

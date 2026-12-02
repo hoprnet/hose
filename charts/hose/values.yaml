@@ -24,14 +24,13 @@ podLabels: {}
 service:
   type: ClusterIP
   grpcType: LoadBalancer
+  ## Host of the OTLP gRPC ingestor: external-dns annotation of the gRPC Service, and GRPCRoute host when httpRoute.enabled
+  grpcHostname: ""
 ## Exposure through the Envoy Gateway (Gateway API); replaces the former nginx Ingress.
 httpRoute:
   enabled: false
-  ## Host of the web UI and REST API (HTTPRoute)
+  ## Host of the web UI and REST API (HTTPRoute); must be covered by the Gateway's wildcard certificate
   hostname: ""
-  ## Hosts must be covered by the Gateway's wildcard certificate
-  ## Host of the OTLP gRPC ingestor (GRPCRoute, h2c to the backend)
-  grpcHostname: ""
   ## Gateway to attach to (envoy namespace: internal = VPC only, external = public)
   gateway:
     name: internal
