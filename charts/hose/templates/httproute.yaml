@@ -5,7 +5,21 @@
 {{- $webHosts := list $hostName -}}
 {{- $grpcHosts := list $grpcHost -}}
 {{- $gw := .Values.httpRoute.gateway -}}
-{{- range $route := list (dict "suffix" "web" "kind" "HTTPRoute" "hosts" $webHosts "port" (include "hose.port" .Values.config.httpListen | int) "service" (printf "%s-web" $fullName)) (dict "suffix" "grpc" "kind" "GRPCRoute" "hosts" $grpcHosts "port" (include "hose.port" .Values.config.grpcListen | int) "service" (printf "%s-grpc" $fullName)) }}
+{{- $routes := list
+      (dict
+        "suffix" "web"
+        "kind" "HTTPRoute"
+        "hosts" $webHosts
+        "port" (include "hose.port" .Values.config.httpListen | int)
+        "service" (printf "%s-web" $fullName))
+      (dict
+        "suffix" "grpc"
+        "kind" "GRPCRoute"
+        "hosts" $grpcHosts
+        "port" (include "hose.port" .Values.config.grpcListen | int)
+        "service" (printf "%s-grpc" $fullName))
+-}}
+{{- range $route := $routes }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: {{ $route.kind }}
 metadata:
