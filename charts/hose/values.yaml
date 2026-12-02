@@ -29,8 +29,7 @@ httpRoute:
   enabled: false
   ## Host of the web UI and REST API (HTTPRoute)
   hostname: ""
-  ## Extra DNS names served by the web route; all hosts must be covered by the Gateway's wildcard certificate
-  additionalHostnames: []
+  ## Hosts must be covered by the Gateway's wildcard certificate
   ## Host of the OTLP gRPC ingestor (GRPCRoute, h2c to the backend)
   grpcHostname: ""
   ## Gateway to attach to (envoy namespace: internal = VPC only, external = public)

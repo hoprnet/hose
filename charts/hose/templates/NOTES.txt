@@ -2,7 +2,7 @@ HOPR Session Explorer (hose) has been deployed.
 
 1. Web UI and REST API:
 {{- if .Values.httpRoute.enabled }}
-{{- range $host := prepend .Values.httpRoute.additionalHostnames .Values.httpRoute.hostname | uniq }}
+{{- range $host := list .Values.httpRoute.hostname }}
   https://{{ $host }}
 {{- end }}
 {{- else if contains "NodePort" .Values.service.type }}

@@ -2,7 +2,7 @@
 {{- $fullName := include "hose.fullname" . -}}
 {{- $hostName := required "httpRoute.hostname is required" .Values.httpRoute.hostname -}}
 {{- $grpcHost := required "httpRoute.grpcHostname is required" .Values.httpRoute.grpcHostname -}}
-{{- $webHosts := prepend .Values.httpRoute.additionalHostnames $hostName | uniq -}}
+{{- $webHosts := list $hostName -}}
 {{- $grpcHosts := list $grpcHost -}}
 {{- $gw := .Values.httpRoute.gateway -}}
 {{- range $route := list (dict "suffix" "web" "kind" "HTTPRoute" "hosts" $webHosts "port" (include "hose.port" .Values.config.httpListen | int) "service" (printf "%s-web" $fullName)) (dict "suffix" "grpc" "kind" "GRPCRoute" "hosts" $grpcHosts "port" (include "hose.port" .Values.config.grpcListen | int) "service" (printf "%s-grpc" $fullName)) }}

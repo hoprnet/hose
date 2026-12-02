@@ -46,16 +46,15 @@ helm install hose charts/hose \
 
 ### Networking
 
-| Key                             | Type   | Default        | Description                                                                          |
-| ------------------------------- | ------ | -------------- | ------------------------------------------------------------------------------------ |
-| `service.type`                  | string | `ClusterIP`    | Service type for web                                                                 |
-| `service.grpcType`              | string | `LoadBalancer` | Service type for ingestor                                                            |
-| `httpRoute.enabled`             | bool   | `false`        | Expose the web UI (HTTPRoute) and the ingestor (GRPCRoute) through the Envoy Gateway |
-| `httpRoute.hostname`            | string | `""`           | Host of the web UI and REST API (required when enabled)                              |
-| `httpRoute.additionalHostnames` | list   | `[]`           | Extra hosts of the web route                                                         |
-| `httpRoute.grpcHostname`        | string | `""`           | Host of the OTLP gRPC ingestor (required when enabled)                               |
-| `httpRoute.gateway.name`        | string | `internal`     | Gateway to attach to (`internal` = VPC only, `external` = public)                    |
-| `httpRoute.gateway.namespace`   | string | `envoy`        | Namespace of the Gateway                                                             |
+| Key                           | Type   | Default        | Description                                                                          |
+| ----------------------------- | ------ | -------------- | ------------------------------------------------------------------------------------ |
+| `service.type`                | string | `ClusterIP`    | Service type for web                                                                 |
+| `service.grpcType`            | string | `LoadBalancer` | Service type for ingestor                                                            |
+| `httpRoute.enabled`           | bool   | `false`        | Expose the web UI (HTTPRoute) and the ingestor (GRPCRoute) through the Envoy Gateway |
+| `httpRoute.hostname`          | string | `""`           | Host of the web UI and REST API (required when enabled)                              |
+| `httpRoute.grpcHostname`      | string | `""`           | Host of the OTLP gRPC ingestor (required when enabled)                               |
+| `httpRoute.gateway.name`      | string | `internal`     | Gateway to attach to (`internal` = VPC only, `external` = public)                    |
+| `httpRoute.gateway.namespace` | string | `envoy`        | Namespace of the Gateway                                                             |
 
 All hosts must be covered by the Gateway's wildcard certificate (routes attach to its `https` listener).
 With `httpRoute.enabled` a BackendTrafficPolicy removes the request timeout and sets a 24h idle timeout (long-lived streams).
