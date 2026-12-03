@@ -19,7 +19,7 @@ Override values inline or with a file:
 ```bash
 helm install hose charts/hose \
   --set config.indexerEndpoint="http://blokli:8000/graphql" \
-  --set ingress.enabled=true
+  --set httpRoute.enabled=true
 ```
 
 ## Values
@@ -46,15 +46,20 @@ helm install hose charts/hose \
 
 ### Networking
 
-| Key                   | Type   | Default         | Description                   |
-| --------------------- | ------ | --------------- | ----------------------------- |
-| `service.type`        | string | `ClusterIP`     | Service type for web          |
-| `service.grpcType`    | string | `LoadBalancer`  | Service type for ingestor     |
-| `ingress.enabled`     | bool   | `false`         | Enable Ingress for the web UI |
-| `ingress.className`   | string | `""`            | Ingress class name            |
-| `ingress.annotations` | object | `{}`            | Ingress annotations           |
-| `ingress.hosts`       | list   | see values.yaml | Ingress host rules            |
-| `ingress.tls`         | list   | `[]`            | TLS configuration             |
+| Key                           | Type   | Default        | Description                                                                                                 |
+| ----------------------------- | ------ | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `service.type`                | string | `ClusterIP`    | Service type for web                                                                                        |
+| `service.grpcHostname`        | string | `""`           | Host of the OTLP gRPC ingestor (external-dns annotation; GRPCRoute host, required when `httpRoute.enabled`) |
+| `service.grpcType`            | string | `LoadBalancer` | Service type for ingestor                                                                                   |
+| `httpRoute.enabled`           | bool   | `false`        | Expose the web UI (HTTPRoute) and the ingestor (GRPCRoute) through the Envoy Gateway                        |
+| `httpRoute.hostname`          | string | `""`           | Host of the web UI and REST API (required when enabled)                                                     |
+| `httpRoute.gateway.name`      | string | `internal`     | Gateway to attach to (`internal` = VPC only, `external` = public)                                           |
+| `httpRoute.gateway.namespace` | string | `envoy`        | Namespace of the Gateway                                                                                    |
+
+All hosts must be covered by the Gateway's wildcard certificate (routes attach to its `https` listener).
+With `httpRoute.enabled` a BackendTrafficPolicy removes the request timeout and sets a 24h idle timeout (long-lived streams).
+The gRPC Service port is always marked `kubernetes.io/h2c`. The gRPC Service stays a LoadBalancer by default
+(`service.grpcType`) and keeps the external-dns hostname annotation whenever `service.grpcHostname` is set.
 
 ### Persistence
 
@@ -120,14 +125,13 @@ These values map directly to HOSE environment variables via a ConfigMap.
 
 ### Network Policy
 
-| Key                                              | Type   | Default               | Description                                                                 |
-| ------------------------------------------------ | ------ | --------------------- | --------------------------------------------------------------------------- |
-| `networkPolicy.enabled`                          | bool   | `false`               | Create a NetworkPolicy allowing ingress from the opentelemetry collector    |
-| `networkPolicy.ingressOpentelemetry.namespace`   | string | `opentelemetry`       | Namespace the opentelemetry collector runs in                               |
-| `networkPolicy.ingressOpentelemetry.podSelector` | object | see values.yaml       | Pod selector matching the opentelemetry collector                           |
-| `networkPolicy.ingressWeb.namespace`             | string | `ingress-nginx`       | Namespace the ingress controller fronting the web UI runs in                |
-| `networkPolicy.ingressWeb.podSelector`           | object | see values.yaml       | Pod selector matching the ingress controller                                |
-| `networkPolicy.ingressLoadBalancer.ipBlocks`     | list   | `[{cidr: 0.0.0.0/0}]` | ipBlocks allowed on the gRPC port when `service.grpcType` is `LoadBalancer` |
+| Key                                              | Type   | Default               | Description                                                                       |
+| ------------------------------------------------ | ------ | --------------------- | --------------------------------------------------------------------------------- |
+| `networkPolicy.enabled`                          | bool   | `false`               | Create a NetworkPolicy allowing ingress from the opentelemetry collector          |
+| (with `httpRoute.enabled`)                       |        |                       | Also allows the Envoy proxy pods of `httpRoute.gateway` on the web and gRPC ports |
+| `networkPolicy.ingressOpentelemetry.namespace`   | string | `opentelemetry`       | Namespace the opentelemetry collector runs in                                     |
+| `networkPolicy.ingressOpentelemetry.podSelector` | object | see values.yaml       | Pod selector matching the opentelemetry collector                                 |
+| `networkPolicy.ingressLoadBalancer.ipBlocks`     | list   | `[{cidr: 0.0.0.0/0}]` | ipBlocks allowed on the gRPC port when `service.grpcType` is `LoadBalancer`       |
 
 When `service.grpcType` is `LoadBalancer` (the default), the NetworkPolicy also allows
 ingress on the gRPC port from `networkPolicy.ingressLoadBalancer.ipBlocks` - the ingestor

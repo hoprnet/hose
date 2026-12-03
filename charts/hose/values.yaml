@@ -24,20 +24,17 @@ podLabels: {}
 service:
   type: ClusterIP
   grpcType: LoadBalancer
-ingress:
+  ## Host of the OTLP gRPC ingestor: external-dns annotation of the gRPC Service, and GRPCRoute host when httpRoute.enabled
+  grpcHostname: ""
+## Exposure through the Envoy Gateway (Gateway API); replaces the former nginx Ingress.
+httpRoute:
   enabled: false
-  className: ""
-  annotations: {}
-  grpcHostname: "hose-ingestor.local"
-  hosts:
-    - host: hose.local
-      paths:
-        - path: /
-          pathType: Prefix
-  tls: []
-  #  - secretName: hose-tls
-  #    hosts:
-  #      - hose.local
+  ## Host of the web UI and REST API (HTTPRoute); must be covered by the Gateway's wildcard certificate
+  hostname: ""
+  ## Gateway to attach to (envoy namespace: internal = VPC only, external = public)
+  gateway:
+    name: internal
+    namespace: envoy
 persistence:
   enabled: true
   size: 1Gi
@@ -109,13 +106,7 @@ networkPolicy:
     podSelector:
       app.kubernetes.io/component: opentelemetry-collector
       app.kubernetes.io/instance: opentelemetry.opentelemetry-kube-stack-hoprnet
-  # Ingress allowed towards the "web" port (the chart's own http Ingress, ingress.yaml) -
-  # set to null/{} to drop the rule if something other than nginx-internal fronts it.
-  ingressWeb:
-    namespace: ingress-nginx
-    podSelector:
-      app.kubernetes.io/instance: nginx-internal
-      app.kubernetes.io/component: controller
+  # Envoy proxy pods of httpRoute.gateway are allowed towards the web and gRPC ports when httpRoute.enabled.
   # Ingress allowed towards the gRPC port when service.grpcType is LoadBalancer.
   # Each entry is a NetworkPolicy ipBlock: a `cidr` plus an optional `except` list.
   # Set to an empty list to drop the rule entirely.

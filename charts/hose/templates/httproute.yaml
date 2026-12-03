@@ -1,0 +1,61 @@
+{{- if .Values.httpRoute.enabled -}}
+{{- $fullName := include "hose.fullname" . -}}
+{{- $gw := .Values.httpRoute.gateway -}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $fullName }}-web
+  labels:
+    {{- include "hose.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ $gw.name }}
+      namespace: {{ $gw.namespace }}
+      sectionName: https
+  hostnames:
+    - {{ required "httpRoute.hostname is required" .Values.httpRoute.hostname }}
+  rules:
+    - timeouts:
+        request: 0s
+      backendRefs:
+        - name: {{ $fullName }}-web
+          port: {{ include "hose.port" .Values.config.httpListen | int }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: {{ $fullName }}-grpc
+  labels:
+    {{- include "hose.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ $gw.name }}
+      namespace: {{ $gw.namespace }}
+      sectionName: https
+  hostnames:
+    - {{ required "service.grpcHostname is required" .Values.service.grpcHostname }}
+  rules:
+    - backendRefs:
+        - name: {{ $fullName }}-grpc
+          port: {{ include "hose.port" .Values.config.grpcListen | int }}
+---
+# Streaming: no request timeout and a 24h idle timeout (replaces the nginx proxy-read/send-timeout 86400 and proxy-buffering off)
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: {{ $fullName }}
+  labels:
+    {{- include "hose.labels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $fullName }}-web
+    - group: gateway.networking.k8s.io
+      kind: GRPCRoute
+      name: {{ $fullName }}-grpc
+  timeout:
+    http:
+      requestTimeout: 0s
+      connectionIdleTimeout: 86400s
+{{- end }}

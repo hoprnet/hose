@@ -4,8 +4,10 @@ metadata:
   name: {{ include "hose.fullname" . }}-grpc
   labels:
     {{- include "hose.labels" . | nindent 4 }}
+  {{- if .Values.service.grpcHostname }}
   annotations:
-    external-dns.alpha.kubernetes.io/hostname: {{ required "A valid ingress.grpcHostname entry required!" .Values.ingress.grpcHostname }}
+    external-dns.alpha.kubernetes.io/hostname: {{ .Values.service.grpcHostname }}
+  {{- end }}
 spec:
   type: {{ .Values.service.grpcType }}
   ports:
@@ -13,5 +15,6 @@ spec:
       port: {{ include "hose.port" .Values.config.grpcListen | int }}
       targetPort: grpc
       protocol: TCP
+      appProtocol: kubernetes.io/h2c
   selector:
     {{- include "hose.selectorLabels" . | nindent 4 }}
