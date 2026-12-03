@@ -3,6 +3,16 @@ entries:
   hose:
   - apiVersion: v2
     appVersion: 0.2.0
+    created: "2026-12-03T12:54:14.996240283Z"
+    description: HOPR Session Explorer — OTLP telemetry receiver with web UI
+    digest: ac0bf18597a30fd3935c18f9fd52c159e7c0d3b4c996987f6dde14985ee3d8e0
+    name: hose
+    type: application
+    urls:
+    - https://github.com/hoprnet/hose/releases/download/helm-chart-hose-0.3.0/hose-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
+    appVersion: 0.2.0
     created: "2026-09-23T06:27:42.361246264Z"
     description: HOPR Session Explorer — OTLP telemetry receiver with web UI
     digest: 8362a6cd14f12ce9c86453c3a9fab06ce8e3850b97f58859f7f4e82df3944fbb
@@ -71,4 +81,4 @@ entries:
     urls:
     - https://github.com/hoprnet/hose/releases/download/helm-chart-hose-0.1.0/hose-0.1.0.tgz
     version: 0.1.0
-generated: "2026-09-23T06:27:42.361255024Z"
+generated: "2026-12-03T12:54:14.996283023Z"
