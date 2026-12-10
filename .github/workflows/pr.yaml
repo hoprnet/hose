@@ -22,7 +22,7 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - name: Setup cachix cache
-        uses: cachix/cachix-action@ae1cbf444b9889291590b7d87f4b676406df16aa # v17 from 19.03.2026
+        uses: cachix/cachix-action@db925c3132f7fabf33e4c53b1da69595cfb2405a # v17 from 19.03.2026
         env:
           USER: runner
         with:
@@ -41,7 +41,7 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - name: Setup cachix cache
-        uses: cachix/cachix-action@ae1cbf444b9889291590b7d87f4b676406df16aa # v17 from 19.03.2026
+        uses: cachix/cachix-action@db925c3132f7fabf33e4c53b1da69595cfb2405a # v17 from 19.03.2026
         env:
           USER: runner
         with:
